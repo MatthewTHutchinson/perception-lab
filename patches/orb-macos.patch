@@ -1,0 +1,248 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 016e743..5305871 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -14,16 +14,16 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -march=native")
+ 
+ # Check C++11 or C++0x support
+ include(CheckCXXCompilerFlag)
+-CHECK_CXX_COMPILER_FLAG("-std=c++11" COMPILER_SUPPORTS_CXX11)
+-CHECK_CXX_COMPILER_FLAG("-std=c++0x" COMPILER_SUPPORTS_CXX0X)
++CHECK_CXX_COMPILER_FLAG("-std=c++17" COMPILER_SUPPORTS_CXX11)
++CHECK_CXX_COMPILER_FLAG("-std=c++17" COMPILER_SUPPORTS_CXX0X)
+ if(COMPILER_SUPPORTS_CXX11)
+-   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11")
++   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17")
+    add_definitions(-DCOMPILEDWITHC11)
+-   message(STATUS "Using flag -std=c++11.")
++   message(STATUS "Using flag -std=c++17.")
+ elseif(COMPILER_SUPPORTS_CXX0X)
+-   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++0x")
++   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++17")
+    add_definitions(-DCOMPILEDWITHC0X)
+-   message(STATUS "Using flag -std=c++0x.")
++   message(STATUS "Using flag -std=c++17.")
+ else()
+    message(FATAL_ERROR "The compiler ${CMAKE_CXX_COMPILER} has no C++11 support. Please use a different C++ compiler.")
+ endif()
+@@ -43,6 +43,8 @@ find_package(Pangolin REQUIRED)
+ find_package(realsense2)
+ 
+ include_directories(
++/opt/homebrew/include
++/opt/homebrew/opt/openssl@3/include
+ ${PROJECT_SOURCE_DIR}
+ ${PROJECT_SOURCE_DIR}/include
+ ${PROJECT_SOURCE_DIR}/include/CameraModels
+@@ -119,10 +121,10 @@ target_link_libraries(${PROJECT_NAME}
+ ${OpenCV_LIBS}
+ ${EIGEN3_LIBS}
+ ${Pangolin_LIBRARIES}
+-${PROJECT_SOURCE_DIR}/Thirdparty/DBoW2/lib/libDBoW2.so
+-${PROJECT_SOURCE_DIR}/Thirdparty/g2o/lib/libg2o.so
+--lboost_serialization
+--lcrypto
++${PROJECT_SOURCE_DIR}/Thirdparty/DBoW2/lib/libDBoW2.dylib
++${PROJECT_SOURCE_DIR}/Thirdparty/g2o/lib/libg2o.dylib
++/opt/homebrew/lib/libboost_serialization.dylib
++/opt/homebrew/opt/openssl@3/lib/libcrypto.dylib
+ )
+ 
+ # If RealSense SDK is found the library is added and its examples compiled
+diff --git a/Examples/Monocular-Inertial/mono_inertial_euroc.cc b/Examples/Monocular-Inertial/mono_inertial_euroc.cc
+index b9f320f..bff32b2 100644
+--- a/Examples/Monocular-Inertial/mono_inertial_euroc.cc
++++ b/Examples/Monocular-Inertial/mono_inertial_euroc.cc
+@@ -117,7 +117,7 @@ int main(int argc, char *argv[])
+     cout.precision(17);
+ 
+     // Create SLAM system. It initializes all system threads and gets ready to process frames.
+-    ORB_SLAM3::System SLAM(argv[1],argv[2],ORB_SLAM3::System::IMU_MONOCULAR, true);
++    ORB_SLAM3::System SLAM(argv[1],argv[2],ORB_SLAM3::System::IMU_MONOCULAR, false);
+     float imageScale = SLAM.GetImageScale();
+ 
+     double t_resize = 0.f;
+diff --git a/Thirdparty/DBoW2/DBoW2/FORB.cpp b/Thirdparty/DBoW2/DBoW2/FORB.cpp
+index 1f1990c..80bf473 100644
+--- a/Thirdparty/DBoW2/DBoW2/FORB.cpp
++++ b/Thirdparty/DBoW2/DBoW2/FORB.cpp
+@@ -13,7 +13,7 @@
+ #include <vector>
+ #include <string>
+ #include <sstream>
+-#include <stdint-gcc.h>
++#include <stdint.h>
+ 
+ #include "FORB.h"
+ 
+diff --git a/Thirdparty/g2o/g2o/core/estimate_propagator.h b/Thirdparty/g2o/g2o/core/estimate_propagator.h
+index 6a16d11..3384075 100644
+--- a/Thirdparty/g2o/g2o/core/estimate_propagator.h
++++ b/Thirdparty/g2o/g2o/core/estimate_propagator.h
+@@ -37,7 +37,7 @@
+ #ifdef _MSC_VER
+ #include <unordered_map>
+ #else
+-#include <tr1/unordered_map>
++#include <unordered_map>
+ #endif
+ 
+ namespace g2o {
+@@ -135,7 +135,7 @@ namespace g2o {
+           size_t operator ()(const OptimizableGraph::Vertex* v) const { return v->id();}
+       };
+ 
+-      typedef std::tr1::unordered_map<OptimizableGraph::Vertex*, AdjacencyMapEntry, VertexIDHashFunction> AdjacencyMap;
++      typedef std::unordered_map<OptimizableGraph::Vertex*, AdjacencyMapEntry, VertexIDHashFunction> AdjacencyMap;
+ 
+     public:
+       EstimatePropagator(OptimizableGraph* g);
+diff --git a/Thirdparty/g2o/g2o/core/hyper_graph.h b/Thirdparty/g2o/g2o/core/hyper_graph.h
+index da6bb3d..077db28 100644
+--- a/Thirdparty/g2o/g2o/core/hyper_graph.h
++++ b/Thirdparty/g2o/g2o/core/hyper_graph.h
+@@ -38,7 +38,7 @@
+ #ifdef _MSC_VER
+ #include <unordered_map>
+ #else
+-#include <tr1/unordered_map>
++#include <unordered_map>
+ #endif
+ 
+ 
+@@ -90,7 +90,7 @@ namespace g2o {
+       typedef std::set<Edge*>                           EdgeSet;
+       typedef std::set<Vertex*>                         VertexSet;
+ 
+-      typedef std::tr1::unordered_map<int, Vertex*>     VertexIDMap;
++      typedef std::unordered_map<int, Vertex*>     VertexIDMap;
+       typedef std::vector<Vertex*>                      VertexContainer;
+ 
+       //! abstract Vertex, your types must derive from that one
+diff --git a/Thirdparty/g2o/g2o/core/marginal_covariance_cholesky.h b/Thirdparty/g2o/g2o/core/marginal_covariance_cholesky.h
+index e7dfce8..c64b30a 100644
+--- a/Thirdparty/g2o/g2o/core/marginal_covariance_cholesky.h
++++ b/Thirdparty/g2o/g2o/core/marginal_covariance_cholesky.h
+@@ -36,7 +36,7 @@
+ #ifdef _MSC_VER
+ #include <unordered_map>
+ #else
+-#include <tr1/unordered_map>
++#include <unordered_map>
+ #endif
+ 
+ 
+@@ -50,7 +50,7 @@ namespace g2o {
+       /**
+        * hash struct for storing the matrix elements needed to compute the covariance
+        */
+-      typedef std::tr1::unordered_map<int, double>     LookupMap;
++      typedef std::unordered_map<int, double>     LookupMap;
+     
+     public:
+       MarginalCovarianceCholesky();
+diff --git a/Thirdparty/g2o/g2o/core/robust_kernel.h b/Thirdparty/g2o/g2o/core/robust_kernel.h
+index 29e1394..0a47c5a 100644
+--- a/Thirdparty/g2o/g2o/core/robust_kernel.h
++++ b/Thirdparty/g2o/g2o/core/robust_kernel.h
+@@ -30,7 +30,7 @@
+ #ifdef _MSC_VER
+ #include <memory>
+ #else
+-#include <tr1/memory>
++#include <memory>
+ #endif
+ #include <Eigen/Core>
+ 
+@@ -74,7 +74,7 @@ namespace g2o {
+     protected:
+       double _delta;
+   };
+-  typedef std::tr1::shared_ptr<RobustKernel> RobustKernelPtr;
++  typedef std::shared_ptr<RobustKernel> RobustKernelPtr;
+ 
+ } // end namespace g2o
+ 
+diff --git a/Thirdparty/g2o/g2o/core/sparse_block_matrix_ccs.h b/Thirdparty/g2o/g2o/core/sparse_block_matrix_ccs.h
+index eb9042c..5936f33 100644
+--- a/Thirdparty/g2o/g2o/core/sparse_block_matrix_ccs.h
++++ b/Thirdparty/g2o/g2o/core/sparse_block_matrix_ccs.h
+@@ -37,7 +37,7 @@
+ #ifdef _MSC_VER
+ #include <unordered_map>
+ #else
+-#include <tr1/unordered_map>
++#include <unordered_map>
+ #endif
+ 
+ namespace g2o {
+@@ -223,7 +223,7 @@ namespace g2o {
+       //! rows of the matrix
+       int rows() const {return _rowBlockIndices.size() ? _rowBlockIndices.back() : 0;}
+ 
+-      typedef std::tr1::unordered_map<int, MatrixType*> SparseColumn;
++      typedef std::unordered_map<int, MatrixType*> SparseColumn;
+ 
+       SparseBlockMatrixHashMap(const std::vector<int>& rowIndices, const std::vector<int>& colIndices) :
+         _rowBlockIndices(rowIndices), _colBlockIndices(colIndices)
+diff --git a/src/LoopClosing.cc b/src/LoopClosing.cc
+index 319afb5..887b7d7 100644
+--- a/src/LoopClosing.cc
++++ b/src/LoopClosing.cc
+@@ -982,7 +982,7 @@ void LoopClosing::CorrectLoop()
+         unique_lock<mutex> lock(mMutexGBA);
+         mbStopGBA = true;
+ 
+-        mnFullBAIdx++;
++        mnFullBAIdx = true; // C++11 bool++ semantics, explicit for C++17
+ 
+         if(mpThreadGBA)
+         {
+@@ -1233,7 +1233,7 @@ void LoopClosing::MergeLocal()
+         unique_lock<mutex> lock(mMutexGBA);
+         mbStopGBA = true;
+ 
+-        mnFullBAIdx++;
++        mnFullBAIdx = true; // C++11 bool++ semantics, explicit for C++17
+ 
+         if(mpThreadGBA)
+         {
+@@ -1806,7 +1806,7 @@ void LoopClosing::MergeLocal2()
+         unique_lock<mutex> lock(mMutexGBA);
+         mbStopGBA = true;
+ 
+-        mnFullBAIdx++;
++        mnFullBAIdx = true; // C++11 bool++ semantics, explicit for C++17
+ 
+         if(mpThreadGBA)
+         {
+diff --git a/src/ORBmatcher.cc b/src/ORBmatcher.cc
+index 9129683..e26c678 100644
+--- a/src/ORBmatcher.cc
++++ b/src/ORBmatcher.cc
+@@ -25,7 +25,7 @@
+ 
+ #include "Thirdparty/DBoW2/DBoW2/FeatureVector.h"
+ 
+-#include<stdint-gcc.h>
++#include<stdint.h>
+ 
+ using namespace std;
+ 
+diff --git a/src/System.cc b/src/System.cc
+index 60d9c51..8ef4337 100644
+--- a/src/System.cc
++++ b/src/System.cc
+@@ -523,6 +523,12 @@ void System::Shutdown()
+ 
+     mpLocalMapper->RequestFinish();
+     mpLoopCloser->RequestFinish();
++    // Perception Lab: wait for workers before exporting/destroying shared state.
++    // Upstream has its shutdown wait commented out; macOS exposed a mutex race.
++    while (!mpLocalMapper->isFinished() || !mpLoopCloser->isFinished() || mpLoopCloser->isRunningGBA())
++        usleep(1000);
++    if (mptLocalMapping->joinable()) mptLocalMapping->join();
++    if (mptLoopClosing->joinable()) mptLoopClosing->join();
+     /*if(mpViewer)
+     {
+         mpViewer->RequestFinish();

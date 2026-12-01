@@ -1,0 +1,12 @@
+#!/bin/zsh
+# All large Python dependencies live on the external SSD. Fail clearly if ejected.
+set -eu
+repo_dir="${0:A:h:h}"
+lab_python="/Volumes/Extreme-SSD-APFS/Development/PerceptionLab/venv/bin/python"
+if [[ ! -x "$lab_python" ]]; then
+  print -u2 "Connect Extreme-SSD-APFS; the lab environment is unavailable."
+  exit 1
+fi
+export PYTHONPATH="$repo_dir/lab${PYTHONPATH:+:$PYTHONPATH}"
+export MPLCONFIGDIR="/Volumes/Extreme-SSD-APFS/Development/PerceptionLab/build/matplotlib"
+exec "$lab_python" -m perception_lab.cli "$@"

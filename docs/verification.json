@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-01",
+  "python_tests_passed": 18,
+  "swift_core_checks_passed": 4,
+  "ios_source_parsed": true,
+  "ios_app_built": false,
+  "physical_device_tested": false,
+  "xcode_installed": false,
+  "model_inference": {
+    "input": "image",
+    "size": [
+      518,
+      392
+    ],
+    "elapsed_seconds": 0.20679387502605096,
+    "outputs": {
+      "depth": {
+        "shape": [
+          392,
+          518
+        ],
+        "finite": true
+      }
+    },
+    "accuracy_test": false
+  },
+  "independent_orb": {
+    "source": "synthetic rendered room; identity camera/IMU extrinsics",
+    "warning": "Synthetic data only. Inspect resets and coverage; error only covers retained frames.",
+    "modes": {
+      "mono": {
+        "retained_frames": 298,
+        "input_frames": 300,
+        "coverage": 0.9933333333333333,
+        "alignment": "Sim3",
+        "fitted_scale": 5.013822212783464,
+        "ate_rmse_m_on_retained_frames_only": 0.002660815551663819,
+        "active_map_resets": 0,
+        "status": "executed"
+      },
+      "vio": {
+        "retained_frames": 298,
+        "input_frames": 300,
+        "coverage": 0.9933333333333333,
+        "alignment": "SE3",
+        "fitted_scale": 1.0,
+        "ate_rmse_m_on_retained_frames_only": 0.07916734449876968,
+        "active_map_resets": 0,
+        "status": "executed"
+      }
+    }
+  }
+}

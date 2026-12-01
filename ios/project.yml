@@ -1,0 +1,39 @@
+name: PerceptionLab
+options:
+  bundleIdPrefix: com.matthewhutchinson
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  EstimationCore:
+    path: ../Core
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+targets:
+  PerceptionLab:
+    type: application
+    platform: iOS
+    sources:
+      - PerceptionLab
+      - path: /Volumes/Extreme-SSD-APFS/Development/PerceptionLab/models/depth-anything-v2-small/DepthAnythingV2SmallF16.mlpackage
+        buildPhase: sources
+    dependencies:
+      - package: EstimationCore
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Perception Lab
+        NSCameraUsageDescription: Record camera frames and track your selected book locally.
+        NSMotionUsageDescription: Record inertial measurements for visual-inertial experiments.
+        NSLocationWhenInUseUsageDescription: Optionally log location for outdoor experiments.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.matthewhutchinson.PerceptionLab
+        GENERATE_INFOPLIST_FILE: NO

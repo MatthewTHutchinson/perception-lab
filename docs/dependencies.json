@@ -1,0 +1,7 @@
+{
+  "ORB_SLAM3": "4452a3c4ab75b1cde34e5505a36ec3f9edcdc4c4",
+  "opencv": "71d3237a093b60a27601c20e9ee6c3e52154e8b1",
+  "Pangolin": "aff6883c83f3fd7e8268a9715e84266c42e2efe3",
+  "eigen": "3147391d946bb4b6c68edd901f2add6ac1f31f8c",
+  "coreml_depth_revision": "cfef6f6f2a70783dedc0bfae40cecbc2052285d3"
+}
