@@ -113,6 +113,8 @@ final class NeuralDepth {
     guard
       format == kCVPixelFormatType_OneComponent16Half
         || format == kCVPixelFormatType_OneComponent32Float
+        || format == kCVPixelFormatType_DepthFloat32
+        || format == kCVPixelFormatType_DepthFloat16
     else {
       throw NSError(
         domain: "Depth", code: 2,
@@ -128,7 +130,7 @@ final class NeuralDepth {
       for x in 0..<w {
         let row = base.advanced(by: y * stride)
         let value: Float =
-          format == kCVPixelFormatType_OneComponent16Half
+          (format == kCVPixelFormatType_OneComponent16Half || format == kCVPixelFormatType_DepthFloat16)
           ? Float(Float16(bitPattern: row.assumingMemoryBound(to: UInt16.self)[x]))
           : row.assumingMemoryBound(to: Float.self)[x]
         result[y * w + x] = NSNumber(value: value)
@@ -136,7 +138,7 @@ final class NeuralDepth {
     }
     return result
   }
-  static func preview(_ values: MLMultiArray) -> UIImage? {
+  static func preview(_ values: MLMultiArray, metricDepth: Bool = false) -> UIImage? {
     let h = values.shape[values.shape.count - 2].intValue
     let w = values.shape.last!.intValue
     var a = [Float]()
@@ -152,8 +154,12 @@ final class NeuralDepth {
     guard let lo = a.filter({ $0.isFinite }).min(), let hi = a.filter({ $0.isFinite }).max() else {
       return nil
     }
-    let bytes = a.map {
-      UInt8(max(0, min(255, ($0.isFinite ? ($0 - lo) / max(hi - lo, 0.0001) : 0) * 255)))
+    let bytes = a.map { value -> UInt8 in
+      guard value.isFinite, !metricDepth || value > 0 else { return 0 }
+      // A fixed 0–4 m display range prevents distant outliers from washing out
+      // nearby detail. This only affects the preview, never recorded distances.
+      let brightness = metricDepth ? 1 - value / 4 : (value - lo) / max(hi - lo, 0.0001)
+      return UInt8(max(0, min(255, brightness * 255)))
     }
     guard let provider = CGDataProvider(data: Data(bytes) as CFData),
       let cg = CGImage(

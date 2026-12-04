@@ -26,19 +26,38 @@ struct PlotPoint: Identifiable {
   let time: Double
   let value: Double
   var axis: String = "value"
+  var interval: Int = 0
 }
 
 /// UI stays on the main queue; measurements and file IO use one serial queue.
 /// ARFrame is retained throughout inference so its pose belongs to its pixels.
 final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocationManagerDelegate {
   @Published var status = "Start a session, then drag a rectangle over the book."
-  @Published var tracking = "Stopped", pose = "—", object = "No selection", latency = 0.0
+  @Published var tracking = "Stopped"
+  @Published var pose = "—"
+  @Published var object = "No selection"
+  @Published var latency = 0.0
   @Published var sensorStatus = "No sensor samples yet"
   @Published var box: CGRect?
+  @Published var displayMapping = CGAffineTransform.identity
   @Published var confidence: Float = 0
-  @Published var recording = false, frames = 0, dropped = 0
-  @Published var runs = [URL](), preview: UIImage?, lidarPreview: UIImage?
-  @Published var acceleration = [PlotPoint](), rotation = [PlotPoint](), speed = [PlotPoint]()
+  @Published var recording = false
+  @Published var frames = 0
+  @Published var dropped = 0
+  @Published var runs = [URL]()
+  @Published var preview: UIImage?
+  @Published var lidarPreview: UIImage?
+  @Published var acceleration = [PlotPoint]()
+  @Published var rotation = [PlotPoint]()
+  @Published var speed = [PlotPoint]()
+  @Published var positionComparison = [PlotPoint]()
+  // All charts share elapsed seconds, while recordings retain native timestamps.
+  private let plotOrigin = ProcessInfo.processInfo.systemUptime
+  private var lastAccelPlot = -Double.infinity
+  private var lastGyroPlot = -Double.infinity
+  private var comparisonLast: Double?
+  private var comparisonSegment: String?
+  private var comparisonInterval = 0
   let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
   private let captureQueue = DispatchQueue(label: "perception.capture")
   private var busy = false
@@ -52,6 +71,14 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
   private var lastProcessed = -Double.infinity, segment = UUID().uuidString
   private var origin: simd_float4x4?, processed = 0, skipped = 0
   private var viewport = CGSize(width: 1, height: 1)
+  private var orientation: UIInterfaceOrientation = .portrait
+  private var selectionOrientation: UIInterfaceOrientation = .portrait
+
+  func updateViewport(_ size: CGSize, orientation: UIInterfaceOrientation) {
+    guard size.width > 0, size.height > 0 else { return }
+    selectionOrientation = orientation
+    queue.async { self.viewport = size; self.orientation = orientation }
+  }
   private var marker: AnchorEntity?
   override init() {
     super.init()
@@ -95,10 +122,13 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
         let a = s.acceleration
         let v = [a.x * 9.80665, a.y * 9.80665, a.z * 9.80665]
         self.log(["type": "accel", "t": s.timestamp, "value": v])
+        // Save every IMU sample; redraw charts at 10 Hz to avoid overwhelming UI.
+        guard s.timestamp - self.lastAccelPlot >= 0.1 else { return }
+        self.lastAccelPlot = s.timestamp
         DispatchQueue.main.async {
           for i in 0..<3 {
             self.acceleration.append(
-              PlotPoint(time: s.timestamp, value: v[i], axis: ["x", "y", "z"][i]))
+              PlotPoint(time: s.timestamp - self.plotOrigin, value: v[i], axis: ["x", "y", "z"][i]))
           }
           self.acceleration = Array(self.acceleration.suffix(600))
         }
@@ -107,10 +137,12 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
         guard let self = self, let s = sample else { return }
         let w = s.rotationRate
         self.log(["type": "gyro", "t": s.timestamp, "value": [w.x, w.y, w.z]])
+        guard s.timestamp - self.lastGyroPlot >= 0.1 else { return }
+        self.lastGyroPlot = s.timestamp
         DispatchQueue.main.async {
           for (i, value) in [w.x, w.y, w.z].enumerated() {
             self.rotation.append(
-              PlotPoint(time: s.timestamp, value: value, axis: ["x", "y", "z"][i]))
+              PlotPoint(time: s.timestamp - self.plotOrigin, value: value, axis: ["x", "y", "z"][i]))
           }
           self.rotation = Array(self.rotation.suffix(600))
         }
@@ -153,14 +185,22 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
     }
   }
   func select(_ rect: CGRect, size: CGSize) {
-    guard let frame = view.session.currentFrame else { return }
+    guard let frame = view.session.currentFrame else {
+      status = "Start the camera before selecting an object."
+      return
+    }
     let normalized = CGRect(
       x: rect.minX / size.width, y: rect.minY / size.height, width: rect.width / size.width,
       height: rect.height / size.height)
     let raw = normalized.applying(
-      frame.displayTransform(for: .landscapeRight, viewportSize: size).inverted()
+      frame.displayTransform(for: selectionOrientation, viewportSize: size).inverted()
     ).intersection(CGRect(x: 0, y: 0, width: 1, height: 1))
-    guard !raw.isNull, raw.width > 0.02, raw.height > 0.02 else { return }
+    guard !raw.isNull, raw.width > 0.02, raw.height > 0.02 else {
+      status = "Selection too small. Drag a larger rectangle around the object."
+      return
+    }
+    status = "Selection received. Keep the object visible."
+    comparisonLast = nil
     let vision = CGRect(x: raw.minX, y: 1 - raw.maxY, width: raw.width, height: raw.height)
     queue.async {
       self.request = VNTrackObjectRequest(
@@ -170,6 +210,8 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
       self.filters = []
       self.lastTime = nil
       self.viewport = size
+      self.log(["type": "selection", "t": frame.timestamp,
+                "box": [raw.minX, raw.minY, raw.width, raw.height]])
     }
   }
   func loadModel(_ url: URL) {
@@ -240,9 +282,10 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
   func refreshRuns() {
     let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     runs =
-      ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil))
+      ((try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.creationDateKey]))
       ?? []).filter { $0.lastPathComponent.hasPrefix("run-") }.sorted {
-        $0.lastPathComponent > $1.lastPathComponent
+        ((try? $0.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast)
+          > ((try? $1.resourceValues(forKeys: [.creationDateKey]))?.creationDate ?? .distantPast)
       }
   }
   private func log(_ value: [String: Any]) {
@@ -316,6 +359,8 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
     var depth: DepthSample?
     var world: SIMD3<Float>?
     var velocity: Double?
+    var comparisonRaw: [Double]?
+    var comparisonFiltered: [Double]?
     var neuralResult: MLMultiArray?
     do {
       if settings.neural, let model = neural {
@@ -358,6 +403,8 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
             }
             lastTime = frame.timestamp
             lastMeasurement = frame.timestamp
+            comparisonRaw = raw
+            comparisonFiltered = filters.map(\.position)
             let out = settings.filtering ? filters.map(\.position) : raw
             world = SIMD3(Float(out[0]), Float(out[1]), Float(out[2]))
             velocity = sqrt(filters.reduce(0) { $0 + $1.velocity * $1.velocity })
@@ -380,21 +427,42 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
     let b = tracked?.boundingBox
     let conf = tracked?.confidence ?? 0
     let count = processed
-    let transform = frame.displayTransform(for: .landscapeRight, viewportSize: viewport)
+    let transform = frame.displayTransform(for: orientation, viewportSize: viewport)
     let displayBox = b.map {
       CGRect(x: $0.minX, y: 1 - $0.maxY, width: $0.width, height: $0.height).applying(transform)
     }
     let image = neuralResult.flatMap { NeuralDepth.preview($0) }
     let lidarImage = frame.sceneDepth.flatMap { try? NeuralDepth.array($0.depthMap) }.flatMap {
-      NeuralDepth.preview($0)
+      NeuralDepth.preview($0, metricDepth: true)
     }
     let availability =
       "LiDAR frame: \(frame.sceneDepth == nil ? "no" : "yes") · neural result: \(neuralResult == nil ? "no" : "yes")"
     let elapsed = (ProcessInfo.processInfo.systemUptime - start) * 1000
+    let chartRaw = comparisonRaw
+    let chartFiltered = comparisonFiltered
+    let chartSegment = segment
     let position = frame.camera.transform.columns.3
     let angles = frame.camera.eulerAngles * 180 / Float.pi
     let cameraRotation = simd_quatf(frame.camera.transform)
     DispatchQueue.main.async {
+      // Keep raw and filtered samples paired, and never bridge missing tracking.
+      if let raw = chartRaw, let filtered = chartFiltered {
+        if self.comparisonLast == nil || frame.timestamp - (self.comparisonLast ?? 0) > 0.5
+          || self.comparisonSegment != chartSegment {
+          self.comparisonInterval += 1
+        }
+        let elapsed = frame.timestamp - self.plotOrigin
+        for (i, axis) in ["X", "Y", "Z"].enumerated() {
+          self.positionComparison.append(PlotPoint(time: elapsed, value: raw[i], axis: "Raw " + axis, interval: self.comparisonInterval))
+          self.positionComparison.append(PlotPoint(time: elapsed, value: filtered[i], axis: "Filtered " + axis, interval: self.comparisonInterval))
+        }
+        self.positionComparison = Array(self.positionComparison.suffix(1200))
+        self.comparisonLast = frame.timestamp
+        self.comparisonSegment = chartSegment
+      } else {
+        self.comparisonLast = nil
+      }
+      self.displayMapping = transform
       self.sensorStatus = availability
       self.box = displayBox
       self.confidence = conf
@@ -435,7 +503,7 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
           ? "Tracking lost — select book" : "2D tracking only — no valid metric depth/pose"
       }
       if let v = velocity {
-        self.speed.append(PlotPoint(time: frame.timestamp, value: v))
+        self.speed.append(PlotPoint(time: frame.timestamp - self.plotOrigin, value: v, interval: self.comparisonInterval))
         self.speed = Array(self.speed.suffix(200))
       }
     }

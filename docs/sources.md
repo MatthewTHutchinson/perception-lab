@@ -12,5 +12,5 @@
 - VINS-Mono: https://github.com/HKUST-Aerial-Robotics/VINS-Mono
 
 Do not treat the saved Claude conversation as API documentation. Original note
-is preserved in Notebook/inbox/Claude Conversation.md. No model or upstream
-code is republished by this project.
+is preserved in Notebook/inbox/Claude Conversation.md. Model weights and upstream checkouts are not included. The ORB-SLAM3
+compatibility patch contains changes derived from its GPLv3 source.

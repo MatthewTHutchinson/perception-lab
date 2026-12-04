@@ -22,7 +22,7 @@ result = {
     ).is_file(),
     "xcode_candidates": [
         str(p)
-        for base in [Path("/Applications"), ssd / "Applications"]
+        for base in [Path("/Applications"), Path("/Volumes/Extreme-SSD-APFS/Applications"), ssd / "Applications"]
         for p in base.glob("Xcode*.app")
     ],
     "phone_validation": "Requires a physical device, compatible Xcode and signing; not inferred from source checks.",

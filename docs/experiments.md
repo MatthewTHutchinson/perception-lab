@@ -4,7 +4,7 @@
 
 Use compatible Xcode, regenerate the project if needed, select a signing team,
 and enable Developer Mode on the iPhone when Xcode requests it. Signing and
-physical device permission prompts require the owner. The app is landscape-right.
+physical device permission prompts require the owner. The camera interface supports portrait and both landscape orientations.
 
 1. Mount the iPhone on the tripod. Put a textured book cover in a well-lit room.
 2. Start camera. Keep Tripod on and LiDAR on; draw a tight box around the cover.
@@ -87,3 +87,42 @@ Convert ORB nanosecond output using `scripts/orb_to_tum.py`, then run `compare`.
 Use Sim(3) for monocular SLAM and SE(3) for metric VIO. If VIO exports the IMU body
 rather than camera pose, apply the measured extrinsics before comparing. Always
 report retained-frame coverage, resets, and timestamp associations alongside ATE.
+
+## Compare recorded raw and filtered measurements
+
+The phone's optional Signals overlay compares raw and filtered positions for a selected world
+axis. Blue is filtered, amber is raw. This comparison continues to show the
+filter internally even when the displayed-position filter switch is off.
+Capture settings are in the Settings sheet and require Apply capture settings.
+Stop recording before changing settings. A moving camera requires Tripod OFF.
+
+Generate an offline report from exported run folders (original recordings remain
+untouched):
+
+```sh
+PYTHONPATH=lab /Volumes/Extreme-SSD-APFS/Development/PerceptionLab/venv/bin/python \
+  -m perception_lab.run_analysis /absolute/path/to/run-one /absolute/path/to/run-two \
+  --output /Volumes/Extreme-SSD-APFS/Development/PerceptionLab/build/recording-comparison
+```
+
+The report contains paired XYZ traces, raw-to-output differences, observation
+availability, CSV exports and summary JSON. It breaks traces across missing frames,
+long gaps and coordinate-system resets. Coverage includes time before selection;
+it is not tracker success rate. Differences are not accuracy without an independent
+reference. Recorded processing_ms excludes file writing and is not end-to-end latency.
+
+December 3 first comparison: C07E0B53 had 318/649 estimates and 0.282 cm RMS
+raw-to-output difference; 53B543BB had 349/386 and 0.426 cm. Camera excursion
+was approximately 0.005 m and 0.691 m respectively. Both had Tripod enabled;
+the user recalled moving the phone in the second run. Retake that trial with
+Tripod off before interpreting object motion.
+
+Next trials:
+1. Fixed camera: hold object still 5 s, slide along a measured 20 cm line, hold
+   still 5 s, return. Note stationary intervals for jitter and endpoint checks.
+2. Fixed object: move the camera with Tripod OFF. Inspect spurious object motion.
+3. Enable neural depth alongside LiDAR. Compare relative depth first, then fit
+   metric calibration on a separate capture and evaluate on held-out data.
+
+The current estimate follows the selected surface region, not a rigid object's
+center of mass or orientation. Selection drift and occlusion can change that point.

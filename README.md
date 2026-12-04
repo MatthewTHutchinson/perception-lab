@@ -28,10 +28,18 @@ there is no long prerequisite course.
   initialization, book pose from four corners, depth comparison and ATE tools.
 - Pinned ORB-SLAM3 source, built M1 mono/mono-IMU executables, paired-run wrapper and calibration-gated phone export.
 
-**The iPhone app has not been compiled or tested on a phone.** This Mac has only
-Command Line Tools. Apple's compatibility table lists Xcode 27.2 as requiring
-macOS 26.6+, whereas this Mac is on 15.6.1. Xcode has NOT been downloaded or
-installed. A compatible Mac/Xcode and signing are needed before device testing.
+**The signed app has been installed and used on an iPhone 15 Pro.**
+Book tracking and exported recordings have been exercised; the user confirmed
+that the grayscale depth overlay works. The UI includes tap-to-cycle signal and
+position layouts, paired raw/filtered plots, and a camera-first recording view.
+Physical accuracy, long-duration performance and the latest chart-spacing revision
+still need structured validation. Neural processing currently reduces update rate
+and can trigger filter resets after measurement gaps longer than 0.5 seconds.
+
+The development setup uses Xcode 27.2 on an M1 Mac, with large dependencies and
+build outputs on an external SSD. Three Swift XCTest tests and 20 Python tests
+passed in the recorded checks; see the dated verification record for evidence.
+
 The ORB-SLAM3 C++ binaries are built in a separate patched macOS worktree and
 have run on synthetic inputs. The gentle-motion VIO run reset repeatedly;
 a stronger-motion fixture retained 298/300 frames in both modes without resets.
@@ -39,6 +47,48 @@ This is not a validated real-world VIO system. The small numerical VIO
 initialization experiment is also separate from the complete upstream backend.
 
 `docs/verification.md` records actual checks, remaining work, and hardware tests.
+
+## Read and reproduce
+
+- [Algorithm walkthrough](docs/algorithms.md): from image coordinates to world position and filtering.
+- [Experiment capture checklist](docs/capture-checklist.md): exact settings, movements and screen recordings.
+- [Capture, replay and analysis](docs/experiments.md): run formats and comparison commands.
+- [Independent VO/VIO](docs/open-source.md): teaching implementations and the ORB-SLAM3 integration.
+
+For the portable Python workbench, use Python 3.11+ in your own virtual environment:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e . pytest
+python -m pytest -q
+perception-lab demo --output results/demo
+```
+
+For the iPhone app, install Xcode and XcodeGen. `ios/project.yml` currently references
+the author's external-SSD Core ML model path. Replace that source path with your
+own downloaded model package, or remove that model source entry to build a
+LiDAR-only app (a compatible model can be imported later). Generate the project
+with `xcodegen generate --spec ios/project.yml`, open it in Xcode, choose your own
+signing team and a unique bundle identifier, and run on a compatible iPhone.
+LiDAR experiments here use an iPhone 15 Pro. The project does not include signing
+credentials, model weights, raw phone captures, or third-party build outputs.
+
+`scripts/lab`, bootstrap and native-build helpers retain the documented local SSD
+layout; adapt those paths for another machine. They are not a one-command portable
+installer. The package commands above do not require that SSD layout.
+
+## Third-party components
+
+Apple frameworks supply camera world tracking, selected-rectangle tracking and
+Core ML inference. Our source connects these to depth sampling, coordinate
+transforms, filtering, recording and analysis; it does not reimplement Apple's
+internal trackers. The independent teaching VO/VIO modules are separate.
+
+Model/source revisions and upstream licenses are listed in [sources](docs/sources.md)
+and [dependencies](docs/dependencies.json). ORB-SLAM3 is a separately downloaded
+GPLv3 dependency; the compatibility patch derives from that upstream code.
+Model weights and upstream checkouts are not included in this repository.
 
 ## Storage
 

@@ -10,3 +10,15 @@ models/
 recordings/
 results/
 ios/*.xcodeproj/
+
+# Local Xcode state, caches, captures, and credentials never belong in source.
+.swiftpm/
+.ruff_cache/
+build/
+run-*/
+*.mp4
+*.mov
+.env
+.env.*
+*.p12
+*.mobileprovision
