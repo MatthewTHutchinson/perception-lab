@@ -45,6 +45,7 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
   @Published var frames = 0
   @Published var dropped = 0
   @Published var runs = [URL]()
+  @Published var neuralProcessingEnabled = false
   @Published var preview: UIImage?
   @Published var lidarPreview: UIImage?
   @Published var acceleration = [PlotPoint]()
@@ -94,6 +95,7 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
     }
   }
   func configure(_ new: LabSettings) {
+    neuralProcessingEnabled = new.neural
     queue.async {
       self.settings = new
       self.filters = []
@@ -164,6 +166,7 @@ final class LabSession: NSObject, ObservableObject, ARSessionDelegate, CLLocatio
     tracking = "Stopped"
   }
   func reset(_ new: LabSettings) {
+    neuralProcessingEnabled = new.neural
     queue.async {
       self.segment = UUID().uuidString
       self.origin = nil

@@ -1,10 +1,10 @@
 {
-  "date": "2026-12-03",
-  "python_tests_passed": 20,
+  "date": "2026-12-04",
+  "python_tests_passed": 23,
   "swift_core_checks_passed": 4,
   "ios_source_parsed": true,
   "ios_app_built": true,
-  "ios_build_date": "2026-12-03",
+  "ios_build_date": "2026-12-04",
   "ios_build_signed": true,
   "swift_xctest_passed": 3,
   "swift_xctest_date": "2026-12-03",
@@ -58,7 +58,7 @@
   },
   "ios_device_installed": true,
   "ios_device_launch_verified": true,
-  "python_tests_date": "2026-12-03",
+  "python_tests_date": "2026-12-04",
   "physical_recordings_analyzed": 2,
   "ui_visual_validation": "User confirmed working depth overlay. Latest chart-spacing revision built and installed; visual confirmation pending.",
   "physical_device_test_scope": "User-operated book tracking, recording exports and depth overlay; no physical accuracy benchmark"

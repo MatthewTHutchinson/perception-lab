@@ -141,3 +141,19 @@ the SSD under build/depth-pixels-before.swift and build/depth-pixels-check.swift
 - Moved combined XYZ legend alongside elapsed time using the same caption size.
 - Signed iPhone build succeeded (`ios-chart-spacing.log`); installed on the connected iPhone. Source whitespace check passed. On-device visual review of this spacing revision remains pending.
 - User confirmed the preceding depth overlay revision works.
+
+## December 4 — source selection and offline state separation
+
+- User identified the blank neural overlay as selecting Neural for display while
+  neural processing remained off. Selecting that source now opens an explicit
+  enable action in Settings; recording must stop before capture changes.
+- Removed Stacked from the phone position controls, defaulted to Together, and
+  clarified object-world versus phone-sensor units. Signed iOS build succeeded.
+- Added offline phone/object/camera-relative state reports and CSV exports. Tests
+  cover moving-phone/fixed-object motion, pure camera rotation, missing tracking,
+  resets, gaps and reselection. All 23 Python tests pass.
+- Generated and inspected a report for the earlier C07 recording (313 usable raw
+  object velocity intervals) and the latest 07A recording (zero intervals under
+  the 0.5 s derivative-gap limit). Both warn that Tripod was enabled. Reports and
+  raw recordings stay on the SSD, outside the public repository.
+- These are coordinate/derivative consistency checks, not physical accuracy tests.

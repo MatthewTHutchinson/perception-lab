@@ -52,6 +52,7 @@ initialization experiment is also separate from the complete upstream backend.
 
 - [Algorithm walkthrough](docs/algorithms.md): from image coordinates to world position and filtering.
 - [Experiment capture checklist](docs/capture-checklist.md): exact settings, movements and screen recordings.
+- [Phone versus object state](docs/state-analysis.md): coordinate frames, offline motion comparisons and depth interpretation.
 - [Capture, replay and analysis](docs/experiments.md): run formats and comparison commands.
 - [Independent VO/VIO](docs/open-source.md): teaching implementations and the ORB-SLAM3 integration.
 

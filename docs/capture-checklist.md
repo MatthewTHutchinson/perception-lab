@@ -20,7 +20,7 @@ exported sensor/frame logs are what we analyze.
 | GPS logging | OFF | Indoor location is not used in object estimation |
 | Feature points | OFF | Uncluttered display; does not disable ARKit tracking |
 | Depth source / display | LiDAR / Overlay, opacity about 85% | Near surfaces bright; far surfaces dark |
-| Signals | Position / Stacked | See all three world coordinates simultaneously |
+| Signals | Position / Together | See all three world coordinates simultaneously |
 
 Press **Apply capture settings** before each trial, then check the settings again.
 Stop recording before changing capture settings. Start the camera, allow tracking
@@ -80,7 +80,7 @@ neural-mode velocity or smoothing.
 - Use Do Not Disturb, a clear background, and one orientation throughout each take.
 - Begin screen recording before the trial. Show Settings briefly, close it, select
   the book, then tap Record. Tap Save before ending the screen recording.
-- For analysis takes, keep Position / Stacked visible. For a portfolio hero clip,
+- For analysis takes, keep Position / Together visible. For a portfolio hero clip,
   use Together or hide Signals, then briefly show LiDAR Overlay and Split. Display
   changes do not require changing the capture source.
 - Record one extra stationary trial with screen recording OFF, using A's settings,

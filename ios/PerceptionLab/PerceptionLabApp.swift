@@ -70,7 +70,7 @@ struct LabScreen: View {
   @State private var showSignals = false
   @State private var metric = "Position"
   @State private var axis = "X"
-  @State private var positionLayout = "Stacked"
+  @State private var positionLayout = "Together"
   @State private var depthMode = "Overlay"
   @State private var depthSource = "LiDAR"
   @State private var depthOpacity = 0.85
@@ -101,9 +101,26 @@ struct LabScreen: View {
         controls
       }.background(Color(.systemBackground))
     }
+    .onChange(of: depthSource) { _, source in
+      // Choosing a display must not silently change capture settings mid-run.
+      if source == "Neural" && !session.neuralProcessingEnabled { showSettings = true }
+    }
     .sheet(isPresented: $showSettings) {
       NavigationStack {
         Form {
+          if depthSource == "Neural" && !session.neuralProcessingEnabled {
+            Section("Enable the neural preview") {
+              Text("Neural is selected for display, but processing is off. Enable it to generate a depth map. This also adds neural inference to capture and may slow updates.")
+              if session.recording {
+                Text("Save the current recording first, then enable neural processing.")
+              } else {
+                Button("Enable neural depth and apply") {
+                  settings.neural = true
+                  session.configure(settings); started = true; showSettings = false
+                }
+              }
+            }
+          }
           Section("Capture") {
             Toggle("Camera fixed on tripod", isOn: $settings.tripod)
             Text(settings.tripod ? "Keep the phone still. Turn this off before moving the camera." : "ARKit camera motion is used to compensate object position.").font(.caption)
@@ -239,7 +256,7 @@ struct LabScreen: View {
         cycleButton("Signal", selection: $metric, options: ["Position", "Speed", "Acceleration", "Rotation"])
         Spacer(minLength: 0)
         if metric == "Position" {
-          cycleButton("Position layout", selection: $positionLayout, options: ["Single", "Together", "Stacked"])
+          cycleButton("Position layout", selection: $positionLayout, options: ["Single", "Together"])
           if positionLayout == "Single" {
             cycleButton("Axis", selection: $axis, options: ["X", "Y", "Z"])
           }
@@ -251,20 +268,10 @@ struct LabScreen: View {
           Text("Raw ┄").foregroundStyle(positionLayout == "Together" ? Color.primary : .orange)
           Text("Filtered ━").foregroundStyle(positionLayout == "Together" ? Color.primary : .blue)
           Spacer(minLength: 0)
-          Text("World \(positionLayout == "Single" ? axis : "X/Y/Z") · m").foregroundStyle(.secondary)
+          Text("Object · world \(positionLayout == "Single" ? axis : "X/Y/Z") · m").foregroundStyle(.secondary)
         }.font(.caption2)
-        if positionLayout == "Stacked" {
-          ForEach(["X", "Y", "Z"], id: \.self) { selectedAxis in
-            HStack(spacing: 6) {
-              Text(selectedAxis).font(.caption2).frame(width: 12)
-              positionChart(axes: [selectedAxis], combined: false, showTime: selectedAxis == "Z")
-                .frame(height: selectedAxis == "Z" ? 112 : 90)
-            }
-          }
-        } else {
-          positionChart(axes: positionLayout == "Single" ? [axis] : ["X", "Y", "Z"],
-                        combined: positionLayout == "Together", showTime: true).frame(height: 180)
-        }
+        positionChart(axes: positionLayout == "Single" ? [axis] : ["X", "Y", "Z"],
+                      combined: positionLayout == "Together", showTime: true).frame(height: 180)
         HStack(spacing: 12) {
           Text("Elapsed time (s)").foregroundStyle(.secondary)
           if positionLayout == "Together" {
@@ -287,7 +294,7 @@ struct LabScreen: View {
           .chartXAxisLabel("Elapsed time (s)").frame(height: 180)
       }
       if metric != "Position" {
-        Text(metric == "Speed" ? "Filtered speed · m/s" : metric == "Acceleration" ? "Acceleration including gravity · m/s²" : "Angular rate · rad/s")
+        Text(metric == "Speed" ? "Object speed · world frame · m/s" : metric == "Acceleration" ? "Phone acceleration including gravity · m/s²" : "Phone angular rate · rad/s")
           .font(.caption2).foregroundStyle(.secondary)
       }
     }.padding(10).background(.black.opacity(0.12), in: RoundedRectangle(cornerRadius: 16))
@@ -324,7 +331,7 @@ struct LabScreen: View {
     }.chartLegend(.hidden)
       .chartXScale(domain: (end - 10)...end)
       .chartXAxis(showTime ? .visible : .hidden)
-      // Three ticks keep the stacked plots readable even over a narrow range.
+      // Limit tick density so close values remain legible.
       .chartYAxis { AxisMarks(values: .automatic(desiredCount: 3)) }
   }
   private func runDate(_ url: URL) -> String {
