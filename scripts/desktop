@@ -1,0 +1,10 @@
+#!/bin/bash
+# Only loopback is exposed. Keep this process running while using the workbench.
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+STORAGE="${PERCEPTION_STORAGE:-/Volumes/Extreme-SSD-APFS/Development/PerceptionLab}"
+if [ ! -x "$STORAGE/venv/bin/python" ] || [ ! -d "$REPO/desktop/web/dist" ]; then
+  echo "Run desktop/setup.sh first, with the development SSD connected."; exit 1
+fi
+export PYTHONPATH="$REPO/lab${PYTHONPATH:+:$PYTHONPATH}"
+exec "$STORAGE/venv/bin/python" -m uvicorn perception_lab.desktop.server:app --host 127.0.0.1 --port "${PERCEPTION_PORT:-8787}"

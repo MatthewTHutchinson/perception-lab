@@ -12,3 +12,6 @@ perception-lab = "perception_lab.cli:main"
 where = ["lab"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[project.optional-dependencies]
+desktop = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1", "pillow>=10", "pyyaml>=6", "httpx>=0.27,<1"]

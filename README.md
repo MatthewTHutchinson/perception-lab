@@ -1,5 +1,8 @@
 # Perception Lab
 
+**Desktop Studio:** synchronized recording review, native OpenVINS replay, and offline foreground/body/hand processing. See [setup, experiments and algorithm guide](docs/desktop-studio.md).
+
+
 An iPhone capture app and a Mac algorithm workbench for learning moving-camera
 object tracking, depth and visual-inertial estimation. Start modifying code now;
 there is no long prerequisite course.

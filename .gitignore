@@ -22,3 +22,7 @@ run-*/
 .env.*
 *.p12
 *.mobileprovision
+
+# Desktop dependencies and generated bundle
+desktop/web/node_modules
+desktop/web/dist/
