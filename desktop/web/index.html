@@ -1,32 +1,293 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perception Lab · Studio</title></head>
-<body>
-<div id="app">
-  <aside class="library"><header><span class="appmark">◈</span><div><strong>Perception Lab</strong><span>Desktop studio</span></div></header>
-    <div class="library-title"><h2>Recordings</h2><button id="refresh" title="Refresh recordings" aria-label="Refresh recordings">↻</button></div>
-    <div id="runs" class="run-list"></div><button id="import" class="import">＋ Add recording folder</button>
-    <div class="library-footer"><span class="local-dot"></span> Local processing · SSD storage<button id="learn">How it works</button></div>
-  </aside>
-  <main>
-    <header class="topbar"><div><span id="runType">Your recording workbench</span><h1 id="runName">Choose a recording</h1></div><div class="top-actions"><button id="toggleScene" aria-pressed="true">3D view</button><button id="toggleInspector" aria-pressed="true">Processing</button></div></header>
-    <div class="workspace"><section class="review">
-      <div class="viewer-toolbar"><div class="segmented" id="layers"><button data-layer="image" class="active">Image</button><button data-layer="depth">LiDAR</button><button data-layer="neural">Neural</button><button data-layer="segment">Mask</button><button data-layer="body">Body</button><button data-layer="hands">Hands</button><button data-layer="openvins">Tracks</button></div><label class="opacity">Opacity<input id="opacity" type="range" min="0" max="1" step="0.05" value="0.7"></label></div>
-      <div class="visuals"><div class="image-panel"><div id="imageStage"><img id="frameImage" alt="Recorded camera frame"><img id="depthImage" alt="Depth or segmentation overlay"><svg id="annotations" aria-label="Tracking and pose overlays"></svg></div><div class="image-note"><span id="frameNote">Original capture timestamps preserved</span><button id="fullImage" title="Expand video">⤢</button></div></div><div class="scene-panel"><div class="scene-title"><span>Trajectory</span><select id="trajectorySource" aria-label="Trajectory source"><option value="phone">Phone / object</option><option value="openvins">OpenVINS</option></select></div><div id="scene"></div><div id="sceneNote">ARKit local world · meters</div></div></div>
-      <div class="transport"><button id="play" class="play" aria-label="Play recording">▶</button><button id="back" aria-label="Previous frame">‹</button><button id="next" aria-label="Next frame">›</button><span id="time">0:00.00</span><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Recording timeline"><span id="duration">0:00</span><select id="rate" aria-label="Playback speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></div>
-      <section class="signals"><div class="signals-header"><h2>Motion</h2><select id="metric" aria-label="Signal"><option value="position">World position</option><option value="relative">Object relative to phone</option><option value="speed">Speed</option></select><span class="legend"><i class="phone"></i>Phone<i class="object"></i>Raw object<i class="filtered"></i>Filtered</span><button id="axis">X</button></div><canvas id="plot" aria-label="Motion plot, click to scrub"></canvas><div class="plot-caption"><span id="plotUnits">ARKit world · meters</span><span>Elapsed time · seconds</span></div></section>
-      <div class="readout" id="readout"></div>
-    </section>
-    <aside class="inspector"><div class="inspector-heading"><h2>Process a recording</h2><span>Runs offline on this Mac</span></div>
-      <label>Processor<select id="processor"><option value="openvins">OpenVINS replay</option><option value="segment">Foreground segmentation</option><option value="body">Body pose</option><option value="hands">Hand pose</option></select></label><p id="processorHint" class="hint"></p>
-      <div class="range-fields"><label>First frame<input id="startFrame" type="number" min="0" value="0"></label><label>End frame · exclusive<input id="stopFrame" type="number" min="1" value="300"></label></div>
-      <label id="strideLabel">Process every N frames<input id="stride" type="number" min="1" max="60" value="1"></label>
-      <label id="calibrationLabel">Calibration descriptor<input id="calibration" placeholder="/path/to/calibration.json"></label><p id="calibrationHint" class="hint"></p>
-      <button id="runJob" class="primary">Run OpenVINS</button><p class="hint" id="runWarning"></p>
-      <div class="jobs-heading"><h2>Processing history</h2><span id="jobCount">0</span></div><div id="jobs"></div>
-      <details class="capture-details"><summary>Capture settings</summary><pre id="captureSettings"></pre></details>
-    </aside></div>
-    <div id="notice" role="status" hidden></div>
-  </main>
-</div>
-<dialog id="importDialog"><form id="importForm"><h2>Add a recording</h2><p>Choose a Perception Lab run folder or EuRoC dataset folder from Downloads or the development SSD. Originals stay in place.</p><label>Folder path<input id="importPath" required placeholder="/Users/you/Downloads/run-…"></label><div class="dialog-actions"><button type="button" id="cancelImport">Cancel</button><button class="primary">Add recording</button></div></form></dialog>
-<dialog id="learnDialog"><div class="learn-content"><button id="closeLearn" class="close">Close</button><h2>See what the algorithms see.</h2><p>Every image, depth map, pose and estimate is tied to its acquisition timestamp. Playback speed changes viewing, never estimator time.</p><h3>Three coordinate frames</h3><p>Phone and object positions share ARKit’s local world. Object-relative coordinates use the camera’s right/up/back axes. OpenVINS has its own world and estimates the IMU origin. Its trajectory is shown separately—not overlaid as though the two frames were already aligned.</p><h3>What a processing job preserves</h3><p>Input frame range, configuration, worker fingerprint, log and derived output. Original recordings are read-only. Pose points below the confidence threshold are hidden; absent predictions remain absent.</p><h3>Vision baselines</h3><p>Foreground segmentation, body keypoints and hand keypoints use Apple Vision offline. They do not recognize arbitrary named objects or guarantee persistent person IDs. Models may need Apple’s first-use download.</p><h3>Next experiments</h3><ul><li><a href="https://github.com/openmvis/openmvis" target="_blank" rel="noreferrer">OpenMVIS</a> — measured camera and camera–IMU calibration.</li><li><a href="https://github.com/cdcseacave/openMVS" target="_blank" rel="noreferrer">OpenMVS</a> — dense points, meshes and textures after camera reconstruction.</li><li><a href="https://github.com/ArthurBrussee/brush" target="_blank" rel="noreferrer">Brush</a> — Mac-compatible Gaussian-splat experiments.</li><li>Creative output — timestamped audio, skeleton trails, subject masks and video projection exports.</li></ul><p>These next experiments are roadmap items, not installed processing options.</p></div></dialog>
-<script type="module" src="/src.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Perception Lab · Studio</title>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="library">
+        <header>
+          <span class="appmark">◈</span>
+          <div><strong>Perception Lab</strong><span>Desktop studio</span></div>
+        </header>
+        <div class="library-title">
+          <h2>Recordings</h2>
+          <button
+            id="refresh"
+            title="Refresh recordings"
+            aria-label="Refresh recordings"
+          >
+            ↻
+          </button>
+        </div>
+        <div id="runs" class="run-list"></div>
+        <button id="import" class="import">＋ Add recording folder</button>
+        <div class="library-footer">
+          <span class="local-dot"></span> Local processing · SSD storage<button
+            id="learn"
+          >
+            How it works
+          </button>
+        </div>
+      </aside>
+      <main>
+        <header class="topbar">
+          <div>
+            <span id="runType">Your recording workbench</span>
+            <h1 id="runName">Choose a recording</h1>
+          </div>
+          <div class="top-actions">
+            <button id="toggleScene" aria-pressed="true">3D view</button
+            ><button id="toggleInspector" aria-pressed="true">
+              Processing
+            </button>
+          </div>
+        </header>
+        <div class="workspace">
+          <section class="review">
+            <div class="viewer-toolbar">
+              <div class="segmented" id="layers">
+                <button data-layer="image" class="active">Image</button
+                ><button data-layer="depth">LiDAR</button
+                ><button data-layer="neural">Neural</button
+                ><button data-layer="segment">Mask</button
+                ><button data-layer="body">Body</button
+                ><button data-layer="hands">Hands</button
+                ><button data-layer="openvins">Tracks</button>
+              </div>
+              <label class="opacity"
+                >Opacity<input
+                  id="opacity"
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value="0.7"
+              /></label>
+            </div>
+            <div class="visuals">
+              <div class="image-panel">
+                <div id="imageStage">
+                  <img id="frameImage" alt="Recorded camera frame" /><img
+                    id="depthImage"
+                    alt="Depth or segmentation overlay"
+                  /><svg
+                    id="annotations"
+                    aria-label="Tracking and pose overlays"
+                  ></svg>
+                </div>
+                <div class="image-note">
+                  <span id="frameNote"
+                    >Original capture timestamps preserved</span
+                  ><button id="fullImage" title="Expand video">⤢</button>
+                </div>
+              </div>
+              <div class="scene-panel">
+                <div class="scene-title">
+                  <span>Trajectory</span
+                  ><select id="trajectorySource" aria-label="Trajectory source">
+                    <option value="phone">Phone / object</option>
+                    <option value="openvins">OpenVINS</option>
+                  </select>
+                </div>
+                <div id="scene"></div>
+                <div id="sceneNote">ARKit local world · meters</div>
+              </div>
+            </div>
+            <div class="transport">
+              <button id="play" class="play" aria-label="Play recording">
+                ▶</button
+              ><button id="back" aria-label="Previous frame">‹</button
+              ><button id="next" aria-label="Next frame">›</button
+              ><span id="time">0:00.00</span
+              ><input
+                id="scrub"
+                type="range"
+                min="0"
+                max="0"
+                value="0"
+                aria-label="Recording timeline"
+              /><span id="duration">0:00</span
+              ><select id="rate" aria-label="Playback speed">
+                <option value="0.25">¼×</option>
+                <option value="0.5">½×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select>
+            </div>
+            <section class="signals">
+              <div class="signals-header">
+                <h2>Motion</h2>
+                <select id="metric" aria-label="Signal">
+                  <option value="position">World position</option>
+                  <option value="relative">Object relative to phone</option>
+                  <option value="speed">Speed</option></select
+                ><span class="legend"
+                  ><i class="phone"></i>Phone<i class="object"></i>Raw object<i
+                    class="filtered"
+                  ></i
+                  >Filtered</span
+                ><button id="axis">X</button>
+              </div>
+              <canvas
+                id="plot"
+                aria-label="Motion plot, click to scrub"
+              ></canvas>
+              <div class="plot-caption">
+                <span id="plotUnits">ARKit world · meters</span
+                ><span>Elapsed time · seconds</span>
+              </div>
+            </section>
+            <div class="readout" id="readout"></div>
+          </section>
+          <aside class="inspector">
+            <div class="inspector-heading">
+              <h2>Process a recording</h2>
+              <span>Runs offline on this Mac</span>
+            </div>
+            <label
+              >Processor<select id="processor">
+                <option value="openvins">OpenVINS replay</option>
+                <option value="segment">Foreground segmentation</option>
+                <option value="body">Body pose</option>
+                <option value="hands">Hand pose</option>
+              </select></label
+            >
+            <p id="processorHint" class="hint"></p>
+            <div class="range-fields">
+              <label
+                >First frame<input
+                  id="startFrame"
+                  type="number"
+                  min="0"
+                  value="0" /></label
+              ><label
+                >End frame · exclusive<input
+                  id="stopFrame"
+                  type="number"
+                  min="1"
+                  value="300"
+              /></label>
+            </div>
+            <label id="strideLabel"
+              >Process every N frames<input
+                id="stride"
+                type="number"
+                min="1"
+                max="60"
+                value="1"
+            /></label>
+            <label id="calibrationLabel"
+              >Calibration descriptor<input
+                id="calibration"
+                placeholder="/path/to/calibration.json"
+            /></label>
+            <p id="calibrationHint" class="hint"></p>
+            <button id="runJob" class="primary">Run OpenVINS</button>
+            <p class="hint" id="runWarning"></p>
+            <div class="jobs-heading">
+              <h2>Processing history</h2>
+              <span id="jobCount">0</span>
+            </div>
+            <div id="jobs"></div>
+            <details class="capture-details">
+              <summary>Capture settings</summary>
+              <pre id="captureSettings"></pre>
+            </details>
+          </aside>
+        </div>
+        <div id="notice" role="status" hidden></div>
+      </main>
+    </div>
+    <dialog id="importDialog">
+      <form id="importForm">
+        <h2>Add a recording</h2>
+        <p>
+          Choose a Perception Lab run folder or EuRoC dataset folder from
+          Downloads or the development SSD. Originals stay in place.
+        </p>
+        <label
+          >Folder path<input
+            id="importPath"
+            required
+            placeholder="/Users/you/Downloads/run-…"
+        /></label>
+        <div class="dialog-actions">
+          <button type="button" id="cancelImport">Cancel</button
+          ><button class="primary">Add recording</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="learnDialog">
+      <div class="learn-content">
+        <button id="closeLearn" class="close">Close</button>
+        <h2>See what the algorithms see.</h2>
+        <p>
+          Every image, depth map, pose and estimate is tied to its acquisition
+          timestamp. Playback speed changes viewing, never estimator time.
+        </p>
+        <h3>Three coordinate frames</h3>
+        <p>
+          Phone and object positions share ARKit’s local world. Object-relative
+          coordinates use the camera’s right/up/back axes. OpenVINS has its own
+          world and estimates the IMU origin. Its trajectory is shown
+          separately—not overlaid as though the two frames were already aligned.
+        </p>
+        <h3>What a processing job preserves</h3>
+        <p>
+          Input frame range, configuration, worker fingerprint, log and derived
+          output. Original recordings are read-only. Pose points below the
+          confidence threshold are hidden; absent predictions remain absent.
+        </p>
+        <h3>Vision baselines</h3>
+        <p>
+          Foreground segmentation, body keypoints and hand keypoints use Apple
+          Vision offline. They do not recognize arbitrary named objects or
+          guarantee persistent person IDs. Models may need Apple’s first-use
+          download.
+        </p>
+        <h3>Next experiments</h3>
+        <ul>
+          <li>
+            <a
+              href="https://github.com/openmvis/openmvis"
+              target="_blank"
+              rel="noreferrer"
+              >OpenMVIS</a
+            >
+            — measured camera and camera–IMU calibration.
+          </li>
+          <li>
+            <a
+              href="https://github.com/cdcseacave/openMVS"
+              target="_blank"
+              rel="noreferrer"
+              >OpenMVS</a
+            >
+            — dense points, meshes and textures after camera reconstruction.
+          </li>
+          <li>
+            <a
+              href="https://github.com/ArthurBrussee/brush"
+              target="_blank"
+              rel="noreferrer"
+              >Brush</a
+            >
+            — Mac-compatible Gaussian-splat experiments.
+          </li>
+          <li>
+            Creative output — timestamped audio, skeleton trails, subject masks
+            and video projection exports.
+          </li>
+        </ul>
+        <p>
+          These next experiments are roadmap items, not installed processing
+          options.
+        </p>
+      </div>
+    </dialog>
+    <script type="module" src="/src.js"></script>
+  </body>
+</html>
